@@ -99,7 +99,7 @@ asyncio.run(check())
 "
 ```
 
-Expected: 14 tools across gmail (6), calendar (5), drive (3).
+Expected: 16 tools across gmail (6), calendar (5), drive (5).
 
 ### FastMCP version note
 

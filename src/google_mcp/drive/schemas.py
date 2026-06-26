@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-__all__ = ["DriveFile", "DriveUploadResult", "DriveFileList"]
+__all__ = ["DriveFile", "DriveFileContent", "DriveFileList", "DriveUploadResult"]
 
 
 class DriveFile(TypedDict, total=False):
@@ -26,8 +26,16 @@ class DriveFileList(TypedDict, total=False):
     nextPageToken: str
 
 
+class DriveFileContent(TypedDict, total=False):
+    """Response from drive_read_file — inline text content or binary save path."""
+
+    content: str
+    save_to: str
+    size: int
+
+
 class DriveUploadResult(TypedDict, total=False):
-    """Result from gws drive +upload."""
+    """Result from gws drive +upload or drive files update."""
 
     id: str
     name: str

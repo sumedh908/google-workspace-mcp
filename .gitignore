@@ -225,3 +225,5 @@ __marimo__/
 mcp_debug.log
 
 .claude/**/*
+docs/plans/**/*
+docs/brainstorms/**/*

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -139,6 +141,123 @@ def drive_upload_file(
         args += ["--parent", folder_id]
     if name:
         args += ["--name", name]
+    try:
+        return run_gws(args)
+    except GwsError as err:
+        return _gws_error_response(err)
+
+
+@router.tool()
+def drive_read_file(
+    file_id: Annotated[str, Field(min_length=1, description="Drive file ID — from the 'id' field in drive_list_files or drive_read_metadata output")],
+    save_to: Annotated[str, Field(description="Absolute local path to save the downloaded file. If empty, text content is returned inline; binary files require a save_to path")] = "",
+    export_as: Annotated[str, Field(description="Export MIME type for Google Workspace files (Docs/Sheets/Slides). Examples: 'text/plain' for Docs or Slides, 'text/csv' for Sheets, 'application/pdf' for any. Leave empty for regular files (PDF, CSV, images, etc.)")] = "",
+) -> Any:
+    """Download and return the content of a Drive file — inline text or saved binary.
+
+    Use: reading a file's content; exporting a Google Workspace document to a portable format.
+    Skip: use drive_read_metadata when you only need name/mimeType/link (no download);
+          use drive_list_files to find a file ID before calling this.
+
+    Returns (text file): {content: str, size: int, save_to?: str}
+    Returns (binary file with save_to): {save_to: str, size: int}
+    Returns (binary file, no save_to): {error: str, size: int}
+    Edges: Google Workspace files (mimeType 'application/vnd.google-apps.*') cannot be
+           downloaded directly — set export_as (e.g. 'text/plain', 'text/csv');
+           invalid or inaccessible id → GwsError (404/403);
+           files larger than available disk → OS error via GwsError;
+           auth expired → hint with gws auth login.
+
+    Example (text file, inline) — file_id="1xYz..":
+      {content:"col1,col2\\n1,2\\n", size:14}
+
+    Example (Google Doc exported) — file_id="1dOc..", export_as="text/plain":
+      {content:"Project brief\\n...", size:2048}
+
+    Example (PDF saved) — file_id="1pDf..", save_to="/tmp/report.pdf":
+      {save_to:"/tmp/report.pdf", size:204800}
+    """
+    use_temp = not save_to
+    if use_temp:
+        fd, output_path = tempfile.mkstemp()
+        os.close(fd)
+    else:
+        output_path = save_to
+
+    try:
+        if export_as:
+            params = json.dumps({"fileId": file_id, "mimeType": export_as})
+            args = ["drive", "files", "export", "--params", params, "-o", output_path]
+        else:
+            params = json.dumps({"fileId": file_id, "alt": "media"})
+            args = ["drive", "files", "get", "--params", params, "-o", output_path]
+
+        try:
+            run_gws(args)
+        except GwsError as err:
+            return _gws_error_response(err)
+
+        raw = Path(output_path).read_bytes()
+        size = len(raw)
+        result: dict[str, Any] = {"size": size}
+        if save_to:
+            result["save_to"] = save_to
+        try:
+            result["content"] = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            if not save_to:
+                result["error"] = "Binary file content; set save_to to specify where to save it."
+        return result
+    finally:
+        if use_temp:
+            Path(output_path).unlink(missing_ok=True)
+
+
+@router.tool()
+def drive_update_file(
+    file_id: Annotated[str, Field(min_length=1, description="Drive file ID to update — from drive_list_files or drive_read_metadata output")],
+    file_path: Annotated[str, Field(min_length=1, description="Absolute or relative local path to the file with updated content. Must be a file, not a directory")],
+    name: Annotated[str, Field(description="New filename in Drive. Omit to keep the existing name")] = "",
+    description: Annotated[str, Field(description="New file description shown in Drive UI. Omit to keep the existing description")] = "",
+) -> Any:
+    """Replace a Drive file's content and optionally update its name or description.
+
+    Use: overwriting an existing file with a new local version; renaming a file in Drive.
+    Skip: use drive_upload_file to add a new file (always creates, never overwrites);
+          use drive_read_metadata to check the file exists before updating.
+
+    Returns: {id, name, mimeType, modifiedTime, size, parents, webViewLink}
+    Edges: path not found → {"error":"File not found: <path>"};
+           path is directory → {"error":"Path is not a file: <path>"};
+           invalid or inaccessible file_id → GwsError (404/403);
+           MIME type inferred from file extension; use --upload-content-type to override (not exposed here);
+           auth expired → hint with gws auth login.
+
+    Example — file_id="1xYz..", file_path="./report_v2.csv", name="Report June 2026.csv":
+      {id:"1xYz..",name:"Report June 2026.csv",mimeType:"text/csv",
+       modifiedTime:"2026-06-26T10:00:00Z",size:"8192",
+       parents:["1aBcD.."],webViewLink:"https://drive.google.com/file/d/1xYz../view"}
+    """
+    path = Path(file_path)
+    if not path.exists():
+        return {"error": f"File not found: {file_path}"}
+    if not path.is_file():
+        return {"error": f"Path is not a file: {file_path}"}
+
+    params = json.dumps({
+        "fileId": file_id,
+        "fields": "id,name,mimeType,modifiedTime,size,parents,webViewLink",
+    })
+    args = ["drive", "files", "update", "--params", params, "--upload", str(path), "--format", "json"]
+
+    metadata: dict[str, str] = {}
+    if name:
+        metadata["name"] = name
+    if description:
+        metadata["description"] = description
+    if metadata:
+        args += ["--json", json.dumps(metadata)]
+
     try:
         return run_gws(args)
     except GwsError as err:

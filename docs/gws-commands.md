@@ -119,3 +119,27 @@ gws drive +upload <LOCAL_PATH> --format json [--parent <FOLDER_ID>] [--name <TAR
 ```
 - MIME type auto-detected from extension
 - Returns `{id, name, mimeType, size, parents, webViewLink}`
+
+### Read / download a file's content
+```
+gws drive files get --params '{"fileId":"<ID>","alt":"media"}' -o <LOCAL_PATH>
+```
+- Downloads raw file content to `-o` path; stdout is empty on success
+- Not valid for Google Workspace files (Docs/Sheets/Slides) — use export instead
+
+### Export a Google Workspace file
+```
+gws drive files export --params '{"fileId":"<ID>","mimeType":"<EXPORT_MIME>"}' -o <LOCAL_PATH>
+```
+- Common export MIME types: `text/plain` (Docs, Slides), `text/csv` (Sheets), `application/pdf` (any)
+- Writes exported bytes to `-o` path; stdout is empty on success
+- Only valid for Google Workspace native files (`application/vnd.google-apps.*`)
+
+### Update a file's content and/or metadata
+```
+gws drive files update --params '{"fileId":"<ID>"}' --upload <LOCAL_PATH> --format json [--json '<METADATA_JSON>']
+```
+- Replaces file content with the local file at `--upload`
+- MIME type auto-detected from file extension; override with `--upload-content-type <MIME>`
+- `--json` patches metadata only (include only fields to change): `{"name":"new.csv","description":"Q2"}`
+- Returns updated file object `{id, name, mimeType, modifiedTime, size, parents, webViewLink}`
