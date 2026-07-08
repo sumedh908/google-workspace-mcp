@@ -18,7 +18,7 @@ class TestCreateServer:
             return [t.name for t in tools]
 
         names = asyncio.run(_get_names())
-        assert len(names) == 14
+        assert len(names) == 16
 
         expected = {
             "gmail_list_inbox", "gmail_search", "gmail_read",
@@ -26,6 +26,7 @@ class TestCreateServer:
             "calendar_list_events", "calendar_read_event", "calendar_create_event",
             "calendar_update_event", "calendar_delete_event",
             "drive_list_files", "drive_read_metadata", "drive_upload_file",
+            "drive_read_file", "drive_update_file",
         }
         assert set(names) == expected
 

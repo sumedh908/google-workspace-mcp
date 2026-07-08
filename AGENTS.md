@@ -1,7 +1,5 @@
 # AGENTS.md
 
-This file provides guidance to all AI coding assistants (GitHub Copilot, Cursor, Windsurf, Gemini Code Assist, and others) when working in this repository.
-
 ## Project Purpose
 
 A Python MCP (Model Context Protocol) server that wraps the [`gws` CLI](https://github.com/googleworkspace/cli) as typed FastMCP tools, enabling AI assistants to interact with Gmail, Google Calendar, and Google Drive through a well-defined interface. The server speaks to Google APIs exclusively via `gws` subprocesses — there are no direct Google API SDK calls anywhere in this codebase.
@@ -68,11 +66,11 @@ New service modules are wired up solely in `server.py`. The tool functions thems
 
 Every service package (`gmail/`, `calendar/`, `drive/`) has the same layout:
 
-| File | Contents |
-|---|---|
-| `__init__.py` | Exports `router` |
-| `tools.py` | `router = FastMCP("service-name")` + all `@router.tool()` functions |
-| `schemas.py` | `TypedDict` definitions for gws JSON output shapes |
+| File          | Contents                                                            |
+| ------------- | ------------------------------------------------------------------- |
+| `__init__.py` | Exports `router`                                                    |
+| `tools.py`    | `router = FastMCP("service-name")` + all `@router.tool()` functions |
+| `schemas.py`  | `TypedDict` definitions for gws JSON output shapes                  |
 
 ### Error handling contract
 

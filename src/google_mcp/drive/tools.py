@@ -11,7 +11,7 @@ from typing import Annotated, Any
 from fastmcp import FastMCP
 from pydantic import Field
 
-from google_mcp.runner import GwsError, run_gws
+from google_mcp.runner import GwsError, gws_workdir, run_gws
 
 __all__ = ["router"]
 
@@ -179,7 +179,9 @@ def drive_read_file(
     """
     use_temp = not save_to
     if use_temp:
-        fd, output_path = tempfile.mkstemp()
+        # gws only allows -o writes inside its own cwd, which can differ from
+        # the OS temp dir — create the temp file inside gws's working directory instead.
+        fd, output_path = tempfile.mkstemp(dir=gws_workdir())
         os.close(fd)
     else:
         output_path = save_to

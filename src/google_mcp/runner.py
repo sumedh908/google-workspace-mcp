@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from typing import Any
 
-__all__ = ["GwsError", "GwsNotFoundError", "run_gws"]
+__all__ = ["GwsError", "GwsNotFoundError", "run_gws", "gws_workdir"]
 
 _GWS_NOT_FOUND_HINT = (
     "gws binary not found on PATH. "
@@ -17,6 +17,18 @@ _GWS_NOT_FOUND_HINT = (
 
 # Exit codes defined by gws
 _AUTH_EXIT_CODE = 2
+
+
+def gws_workdir() -> str:
+    """Directory the gws subprocess runs in.
+
+    gws restricts file writes (e.g. the `-o` download target) to paths inside
+    its own working directory. Callers that hand gws a path to write to (like
+    a temp file) must create it under this directory, not the OS temp dir.
+    Override with GWS_WORKDIR if gws must run from somewhere other than this
+    process's cwd.
+    """
+    return os.environ.get("GWS_WORKDIR") or os.getcwd()
 
 
 class GwsError(Exception):
@@ -73,6 +85,7 @@ def run_gws(
             text=True,
             encoding="utf-8",  # explicit UTF-8; text=True alone uses system locale on Windows
             timeout=timeout,
+            cwd=gws_workdir(),
         )
     except FileNotFoundError as err:
         raise GwsNotFoundError() from err
