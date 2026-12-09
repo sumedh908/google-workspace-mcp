@@ -1,7 +1,10 @@
 [project]
 name = "google-mcp"
 version = "0.1.0"
-description = "Google Workspace MCP server wrapping the gws CLI"
+description = "Experimental Google Workspace MCP server wrapping the gws CLI"
+readme = "README.md"
+license = "Unlicense"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "fastmcp>=2.0.0",

@@ -17,7 +17,7 @@ gws auth login                             # authenticate gws before running the
 
 ```bash
 # Testing
-uv run pytest                              # full test suite (58 tests)
+uv run pytest                              # full test suite (76 tests)
 uv run pytest tests/test_runner.py -v      # single test file
 uv run pytest tests/test_gmail_tools.py::TestGmailSend::test_happy_path -v  # single test
 

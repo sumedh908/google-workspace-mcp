@@ -4,9 +4,13 @@ A Python MCP server that wraps the [`gws` CLI](https://github.com/googleworkspac
 
 ## Overview
 
-The server invokes `gws` CLI commands via Python subprocesses and exposes 14 typed MCP tools across three Google Workspace services. It supports both **stdio transport** (Claude Desktop) and **HTTP/SSE transport** (remote or programmatic access).
+The server invokes `gws` CLI commands via Python subprocesses and exposes 16 typed MCP tools across three Google Workspace services (Gmail 6, Calendar 5, Drive 5). It supports **stdio** (Claude Desktop), **SSE** and **streamable HTTP** transports.
+
+> **Experimental:** version 0.1.0 is an early release. Tool names, parameters and output shapes may change without notice. It can send email and modify or delete calendar events and Drive files on your behalf, so review tool calls before approving them.
 
 > **Note:** This is not an officially supported Google product. The `gws` CLI itself is a community tool — see its [disclaimer](https://github.com/googleworkspace/cli).
+
+New here? Start with the [Onboarding Guide](docs/ONBOARDING.md).
 
 ---
 
@@ -22,8 +26,8 @@ The server invokes `gws` CLI commands via Python subprocesses and exposes 14 typ
 
 ```bash
 # Clone the repository
-git clone <repo-url>
-cd google-mcp
+git clone https://github.com/sumedh908/google-workspace-mcp.git
+cd google-workspace-mcp
 
 # Install dependencies
 uv sync
@@ -61,7 +65,7 @@ uv run google-mcp --transport sse --port 8080
 uv run google-mcp --transport http --port 8080
 ```
 
-Default host is `127.0.0.1`. Override with `--host`:
+Default host is `127.0.0.1` and default port is `8000`. Override with `--host` / `--port`:
 
 ```bash
 uv run google-mcp --transport sse --host 0.0.0.0 --port 8080
@@ -91,7 +95,7 @@ Add the following to your `claude_desktop_config.json` (usually at `~/Library/Ap
 }
 ```
 
-Restart Claude Desktop after saving the config. You should see the 14 Google Workspace tools available in the tool picker.
+Restart Claude Desktop after saving the config. You should see the 16 Google Workspace tools available in the tool picker.
 
 ---
 
@@ -118,13 +122,15 @@ Restart Claude Desktop after saving the config. You should see the 14 Google Wor
 | `calendar_update_event` | Update specific fields of an event (patch semantics — only changed fields sent). |
 | `calendar_delete_event` | Permanently delete a calendar event.                                             |
 
-### Drive (3 tools)
+### Drive (5 tools)
 
-| Tool                  | Description                                                                   |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `drive_list_files`    | List files and folders. Supports `folder_id` filter and Drive search `query`. |
-| `drive_read_metadata` | Read metadata for a file (name, MIME type, size, modified time, web link).    |
-| `drive_upload_file`   | Upload a local file. MIME type auto-detected from extension.                  |
+| Tool                  | Description                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `drive_list_files`    | List files and folders. Supports `folder_id` filter and Drive search `query`.                        |
+| `drive_read_metadata` | Read metadata for a file (name, MIME type, size, modified time, web link).                           |
+| `drive_upload_file`   | Upload a local file as a new file. MIME type auto-detected from extension.                           |
+| `drive_read_file`     | Download a file: text returned inline, binary saved to `save_to`. Use `export_as` for Docs/Sheets.   |
+| `drive_update_file`   | Replace a file's content and optionally rename it or change its description.                         |
 
 ---
 
@@ -133,6 +139,9 @@ Restart Claude Desktop after saving the config. You should see the 14 Google Wor
 ```
 google-mcp/
 ├── pyproject.toml                  # UV-compatible project manifest
+├── LICENSE                         # Unlicense (public domain)
+├── CHANGELOG.md
+├── AGENTS.md / CLAUDE.md           # Contributor and AI-agent guidance
 ├── src/
 │   └── google_mcp/
 │       ├── __init__.py
@@ -157,10 +166,17 @@ google-mcp/
 │   ├── test_drive_tools.py
 │   └── test_server.py
 └── docs/
+    ├── ONBOARDING.md               # Setup and contributor guide
     ├── gws-commands.md             # gws CLI command reference
-    ├── brainstorms/                # Requirements docs
     └── plans/                      # Implementation plans
 ```
+
+### Environment variables
+
+| Variable      | Purpose                                                                               |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `GWS_PATH`    | Full path to the `gws` binary if it is not on `PATH`.                                 |
+| `GWS_WORKDIR` | Directory `gws` runs in (it only writes files inside its working dir). Default: cwd.  |
 
 ---
 
@@ -240,7 +256,13 @@ async with Client("http://localhost:8080/sse") as client:
 
 - Google Chat and Meet
 - Admin SDK / org-level user management
-- Binary attachment download
+- Gmail attachment download
 - Drive file deletion or move
 - Multi-account support
 - OAuth flow (use `gws auth login` directly)
+
+---
+
+## License
+
+Released into the public domain under the [Unlicense](LICENSE). Free to use, modify and distribute for any purpose, with no warranty.
