@@ -142,3 +142,21 @@ class TestGmailReply:
         with patch("google_mcp.gmail.tools.run_gws", side_effect=GwsError("error", exit_code=1)):
             result = gmail_reply(message_id="bad", body="body")
         assert "error" in result
+
+
+class TestHtmlBodyNewlines:
+    @pytest.mark.parametrize(
+        "tool, kwargs",
+        [
+            (gmail_send, {"to": "a@b.com", "subject": "Hi"}),
+            (gmail_draft, {"to": "a@b.com", "subject": "Hi"}),
+            (gmail_reply, {"message_id": "abc123"}),
+        ],
+    )
+    def test_html_body_has_no_newlines(self, tool, kwargs) -> None:
+        body = "<p>one\r\ntwo</p>\n<PRE class='x'>\na\nb</PRE>"
+        with patch("google_mcp.gmail.tools.run_gws", return_value=_SEND_RESULT) as mock:
+            tool(body=body, html=True, **kwargs)
+        args = mock.call_args[0][0]
+        assert args[args.index("--body") + 1] == "<p>one two</p> <PRE class='x'>a<br>b</PRE>"
+        assert "--html" in args

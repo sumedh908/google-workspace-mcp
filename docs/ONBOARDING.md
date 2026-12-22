@@ -1,6 +1,6 @@
 # Onboarding Guide
 
-Get the (experimental) Google Workspace MCP server running and connected to an AI client in about 10 minutes.
+Get the Google Workspace MCP server running and connected to an AI client in about 10 minutes.
 
 ## 1. Prerequisites
 
@@ -31,7 +31,7 @@ If `gws` is not on your `PATH` (common on Windows with npm installs), set `GWS_P
 ## 4. Verify the install
 
 ```bash
-uv run python -m pytest -q        # 76 tests, all `gws` calls are mocked
+uv run python -m pytest -q        # 83 tests, all `gws` calls are mocked
 uv run python -c "
 import asyncio
 from google_mcp.server import create_server
