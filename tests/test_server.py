@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
 
-from google_mcp.server import _parse_args, create_server
+from google_mcp.server import _parse_args, create_server, main
 
 
 class TestCreateServer:
@@ -53,3 +55,13 @@ class TestParseArgs:
     def test_default_host(self) -> None:
         args = _parse_args([])
         assert args.host == "127.0.0.1"
+
+
+class TestMain:
+    @pytest.mark.parametrize("transport", ["http", "sse", "streamable-http"])
+    def test_http_transports_await_server(self, transport: str) -> None:
+        with patch("fastmcp.FastMCP.run_http_async", new_callable=AsyncMock) as mock:
+            with pytest.raises(SystemExit) as exc_info:
+                main(["--transport", transport, "--port", "8123"])
+        assert exc_info.value.code == 0
+        mock.assert_awaited_once_with(transport=transport, host="127.0.0.1", port=8123)

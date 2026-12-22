@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import sys
 from typing import NoReturn
 
@@ -65,10 +66,12 @@ def main(argv: list[str] | None = None) -> NoReturn:
     if args.transport == "stdio":
         mcp.run(transport="stdio")
     else:
-        mcp.run_http_async(
-            transport=args.transport,  # type: ignore[arg-type]
-            host=args.host,
-            port=args.port,
+        asyncio.run(
+            mcp.run_http_async(
+                transport=args.transport,  # type: ignore[arg-type]
+                host=args.host,
+                port=args.port,
+            )
         )
 
     sys.exit(0)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -28,6 +29,15 @@ _UPLOAD_RESULT = {"id": "new1", "name": "report.pdf", "mimeType": "application/p
 
 
 class TestDriveListFiles:
+    def test_or_query_is_parenthesised(self) -> None:
+        with patch("google_mcp.drive.tools.run_gws", return_value=_FILE_LIST) as mock:
+            drive_list_files(folder_id="folder123", query="name = 'a' or name = 'b'")
+        args = mock.call_args[0][0]
+        params = json.loads(args[args.index("--params") + 1])
+        assert params["q"] == (
+            "'folder123' in parents and (name = 'a' or name = 'b') and trashed=false"
+        )
+
     def test_happy_path(self) -> None:
         with patch("google_mcp.drive.tools.run_gws", return_value=_FILE_LIST):
             result = drive_list_files()

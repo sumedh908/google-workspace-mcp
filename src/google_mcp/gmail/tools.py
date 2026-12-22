@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html as _html_module
+import re
 from typing import Annotated, Any
 
 from fastmcp import FastMCP
@@ -16,22 +17,38 @@ __all__ = ["router"]
 router = FastMCP("gmail")
 
 _AUTH_HINT = "Re-authenticate by running: gws auth login"
+_PRE_BLOCK = re.compile(r"(<pre\b[^>]*>)\n?(.*?)(</pre>)", re.IGNORECASE | re.DOTALL)
+
+
+def _strip_html_newlines(body: str) -> str:
+    """Remove literal newlines from HTML without changing how it renders.
+
+    Newlines inside <pre> are significant, so they become <br>; elsewhere a space
+    is equivalent. A newline directly after <pre> is dropped, as browsers ignore it.
+    """
+    with_breaks = _PRE_BLOCK.sub(
+        lambda match: match[1] + match[2].replace("\n", "<br>") + match[3], body
+    )
+    return with_breaks.replace("\n", " ")
 
 
 def _auto_html_body(body: str, html: bool) -> tuple[str, bool]:
-    """Convert plain-text body to HTML when it contains newlines.
+    """Return a body with no literal newlines, converting plain text to HTML if needed.
 
     Windows passes CLI argument lists through list2cmdline(), which embeds literal
     newlines inside the quoted --body value. CommandLineToArgvW (used by Node.js)
     treats embedded newlines as argument separators, silently truncating everything
-    after the first newline. Converting to HTML removes embedded newlines from the
-    argument while preserving the visual formatting in the recipient's mail client.
+    after the first newline. Removing them from the argument, while preserving the
+    visual formatting in the recipient's mail client, avoids that.
 
-    Returns (processed_body, use_html_flag). A body that is already HTML or contains
-    no newlines is returned unchanged.
+    Returns (processed_body, use_html_flag). A body without newlines is returned
+    unchanged.
     """
-    if html or "\n" not in body:
+    body = body.replace("\r\n", "\n")
+    if "\n" not in body:
         return body, html
+    if html:
+        return _strip_html_newlines(body), True
     escaped = _html_module.escape(body)
     escaped = escaped.replace("\n\n", "</p><p>").replace("\n", "<br>")
     return f"<p>{escaped}</p>", True

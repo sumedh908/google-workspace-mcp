@@ -54,7 +54,7 @@ def drive_list_files(
     if folder_id:
         q_parts.append(f"'{folder_id}' in parents")
     if query:
-        q_parts.append(query)
+        q_parts.append(f"({query})")  # keep a user `or` from escaping the other filters
     q_parts.append("trashed=false")
 
     params = json.dumps({

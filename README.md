@@ -6,7 +6,7 @@ A Python MCP server that wraps the [`gws` CLI](https://github.com/googleworkspac
 
 The server invokes `gws` CLI commands via Python subprocesses and exposes 16 typed MCP tools across three Google Workspace services (Gmail 6, Calendar 5, Drive 5). It supports **stdio** (Claude Desktop), **SSE** and **streamable HTTP** transports.
 
-> **Experimental:** version 0.1.0 is an early release. Tool names, parameters and output shapes may change without notice. It can send email and modify or delete calendar events and Drive files on your behalf, so review tool calls before approving them.
+> **Review before approving:** this server can send email and modify or delete calendar events and Drive files on your behalf.
 
 > **Note:** This is not an officially supported Google product. The `gws` CLI itself is a community tool — see its [disclaimer](https://github.com/googleworkspace/cli).
 
@@ -70,6 +70,8 @@ Default host is `127.0.0.1` and default port is `8000`. Override with `--host` /
 ```bash
 uv run google-mcp --transport sse --host 0.0.0.0 --port 8080
 ```
+
+> **Warning:** the HTTP transports have no authentication. Anyone who can reach the port can use your Google account through this server, so do not bind to `0.0.0.0` on an untrusted network.
 
 ---
 
@@ -137,10 +139,11 @@ Restart Claude Desktop after saving the config. You should see the 16 Google Wor
 ## Project Structure
 
 ```
-google-mcp/
+google-workspace-mcp/
 ├── pyproject.toml                  # UV-compatible project manifest
 ├── LICENSE                         # Unlicense (public domain)
 ├── CHANGELOG.md
+├── CONTRIBUTING.md / SECURITY.md / CODE_OF_CONDUCT.md
 ├── AGENTS.md / CLAUDE.md           # Contributor and AI-agent guidance
 ├── src/
 │   └── google_mcp/
@@ -167,8 +170,7 @@ google-mcp/
 │   └── test_server.py
 └── docs/
     ├── ONBOARDING.md               # Setup and contributor guide
-    ├── gws-commands.md             # gws CLI command reference
-    └── plans/                      # Implementation plans
+    └── gws-commands.md             # gws CLI command reference
 ```
 
 ### Environment variables
@@ -260,6 +262,12 @@ async with Client("http://localhost:8080/sse") as client:
 - Drive file deletion or move
 - Multi-account support
 - OAuth flow (use `gws auth login` directly)
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues as described in [SECURITY.md](SECURITY.md).
 
 ---
 

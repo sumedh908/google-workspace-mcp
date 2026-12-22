@@ -1,17 +1,29 @@
 [project]
 name = "google-mcp"
-version = "0.1.0"
-description = "Experimental Google Workspace MCP server wrapping the gws CLI"
+version = "1.0.0"
+description = "Google Workspace MCP server wrapping the gws CLI"
 readme = "README.md"
 license = "Unlicense"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
+authors = [{ name = "Sumedh Puntambekar" }]
+keywords = ["mcp", "google-workspace", "gmail", "google-calendar", "google-drive"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
 dependencies = [
-    "fastmcp>=2.0.0",
+    "fastmcp>=3.0,<4",
     "pydantic>=2.0.0",
     "uvicorn>=0.30.0",
     "starlette>=0.40.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/sumedh908/google-workspace-mcp"
+Issues = "https://github.com/sumedh908/google-workspace-mcp/issues"
+Changelog = "https://github.com/sumedh908/google-workspace-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 google-mcp = "google_mcp.server:main"
